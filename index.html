@@ -100,26 +100,43 @@ label {
   font-size: 17px;
 }
 
-.substat {
-  display: flex;
-  justify-content: space-between;
-  padding: 9px;
-  margin: 5px 0;
-  background: #242938;
-  border-radius: 6px;
-}
-
-.predicted {
-  color: #a9b5ff;
-  font-style: italic;
-}
-
 .level {
   text-align: center;
   font-size: 23px;
   font-weight: bold;
   margin: 15px;
   color: #e9c77b;
+}
+
+.substat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  margin: 5px 0;
+  background: #242938;
+  border-radius: 6px;
+}
+
+.substat-name {
+  min-width: 0;
+}
+
+.substat-value {
+  white-space: nowrap;
+  font-weight: bold;
+}
+
+.roll-count {
+  color: #e9c77b;
+  font-weight: bold;
+  margin-right: 5px;
+}
+
+.predicted {
+  color: #a9b5ff;
+  font-style: italic;
 }
 
 .history-item {
@@ -142,7 +159,6 @@ label {
 .button-secondary:hover {
   background: #74819d;
 }
-
 </style>
 </head>
 
@@ -281,10 +297,15 @@ function randomRoll(stat) {
 }
 
 function formatValue(stat, value) {
-  if (stat === "HP" || stat === "ATK" || stat === "DEF" ||
-      stat === "Elemental Mastery") {
+  if (
+    stat === "HP" ||
+    stat === "ATK" ||
+    stat === "DEF" ||
+    stat === "Elemental Mastery"
+  ) {
     return "+" + value;
   }
+
   return "+" + value.toFixed(1) + "%";
 }
 
@@ -339,7 +360,8 @@ function createArtifact(slot, main, selectedStats, lines) {
     if (lines === 4 || index < 3) {
       initialStats.push({
         name: stat,
-        value: randomRoll(stat)
+        value: randomRoll(stat),
+        rolls: 0
       });
     }
   });
@@ -397,29 +419,31 @@ function upgradeOnce() {
 
   const nextLevel = artifact.level + 4;
 
-  // Unlock the fourth substat on a 3-line artifact.
   if (artifact.predictedStat) {
     const stat = artifact.predictedStat;
+    const value = randomRoll(stat);
 
     artifact.stats.push({
       name: stat,
-      value: randomRoll(stat)
+      value: value,
+      rolls: 0
     });
 
     artifact.history.push(
-      `+${nextLevel}: Unlocked ${stat} (${formatValue(stat, artifact.stats[artifact.stats.length - 1].value)})`
+      `+${nextLevel}: Unlocked ${stat} (${formatValue(stat, value)})`
     );
 
     artifact.predictedStat = null;
+
   } else {
-    // Randomly upgrade one existing substat.
     const selected = randomItem(artifact.stats);
     const roll = randomRoll(selected.name);
 
     selected.value += roll;
+    selected.rolls += 1;
 
     artifact.history.push(
-      `+${nextLevel}: ${selected.name} +${formatValue(selected.name, roll)}`
+      `+${nextLevel}: ${selected.name} received a roll (${formatValue(selected.name, roll)})`
     );
   }
 
@@ -451,8 +475,15 @@ function renderArtifact() {
   artifact.stats.forEach(stat => {
     html += `
       <div class="substat">
-        <span>${stat.name}</span>
-        <b>${formatValue(stat.name, stat.value)}</b>
+        <span class="substat-name">
+          ${stat.rolls > 0
+            ? `<span class="roll-count">(${stat.rolls})</span>`
+            : ""}
+          ${stat.name}
+        </span>
+        <span class="substat-value">
+          ${formatValue(stat.name, stat.value)}
+        </span>
       </div>
     `;
   });
@@ -460,8 +491,8 @@ function renderArtifact() {
   if (artifact.predictedStat) {
     html += `
       <div class="substat predicted">
-        <span>${artifact.predictedStat}</span>
-        <b>Predicted · +4</b>
+        <span class="substat-name">${artifact.predictedStat}</span>
+        <span class="substat-value">Predicted · +4</span>
       </div>
     `;
   }
@@ -475,8 +506,9 @@ function renderArtifact() {
     artifact.level >= 20;
 
   document.getElementById("upgradeButton").textContent =
-    artifact.level >= 20 ? "Maximum Level Reached" :
-    `Upgrade to +${artifact.level + 4}`;
+    artifact.level >= 20
+      ? "Maximum Level Reached"
+      : `Upgrade to +${artifact.level + 4}`;
 
   renderHistory();
 }
