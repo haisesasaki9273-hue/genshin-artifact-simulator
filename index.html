@@ -41,7 +41,7 @@ h2 {
   margin-bottom: 18px;
 }
 
-button, select {
+button, select, input {
   width: 100%;
   padding: 12px;
   margin-top: 8px;
@@ -67,7 +67,7 @@ button:disabled {
   cursor: not-allowed;
 }
 
-select {
+select, input {
   background: #353a4b;
   color: white;
   border: 1px solid #555b70;
@@ -159,6 +159,23 @@ label {
 .button-secondary:hover {
   background: #74819d;
 }
+
+.custom-value-group {
+  background: #303546;
+  padding: 10px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+
+.custom-value-group label {
+  margin-top: 0;
+  color: #e9c77b;
+}
+
+.custom-value-group input {
+  margin-top: 6px;
+}
+
 </style>
 </head>
 
@@ -195,17 +212,35 @@ label {
     <option value="4">4 Lines</option>
   </select>
 
-  <label>Substat 1</label>
-  <select class="custom-sub"></select>
+  <h2 style="margin-top:22px">Substats</h2>
+  <p class="note">
+    Choose four different substats. Custom values are optional.
+    Leave a value blank to generate it randomly.
+  </p>
 
-  <label>Substat 2</label>
-  <select class="custom-sub"></select>
+  <div class="custom-value-group">
+    <label>Substat 1</label>
+    <select class="custom-sub"></select>
+    <input class="custom-value" type="number" step="any" placeholder="Custom value (optional)">
+  </div>
 
-  <label>Substat 3</label>
-  <select class="custom-sub"></select>
+  <div class="custom-value-group">
+    <label>Substat 2</label>
+    <select class="custom-sub"></select>
+    <input class="custom-value" type="number" step="any" placeholder="Custom value (optional)">
+  </div>
 
-  <label>Substat 4</label>
-  <select class="custom-sub"></select>
+  <div class="custom-value-group">
+    <label>Substat 3</label>
+    <select class="custom-sub"></select>
+    <input class="custom-value" type="number" step="any" placeholder="Custom value (optional)">
+  </div>
+
+  <div class="custom-value-group">
+    <label>Substat 4</label>
+    <select class="custom-sub"></select>
+    <input class="custom-value" type="number" step="any" placeholder="Custom value (optional)">
+  </div>
 
   <button onclick="customArtifact()">Create Custom Artifact</button>
 </div>
@@ -303,10 +338,10 @@ function formatValue(stat, value) {
     stat === "DEF" ||
     stat === "Elemental Mastery"
   ) {
-    return "+" + value;
+    return "+" + Number(value.toFixed(0));
   }
 
-  return "+" + value.toFixed(1) + "%";
+  return "+" + Number(value).toFixed(1) + "%";
 }
 
 function getAvailableSubstats(main) {
@@ -353,14 +388,18 @@ function updateSubstatOptions() {
   });
 }
 
-function createArtifact(slot, main, selectedStats, lines) {
+function createArtifact(slot, main, selectedStats, lines, customValues = []) {
   const initialStats = [];
 
   selectedStats.forEach((stat, index) => {
     if (lines === 4 || index < 3) {
+      const customValue = customValues[index];
+
       initialStats.push({
         name: stat,
-        value: randomRoll(stat),
+        value: customValue !== null && customValue !== undefined
+          ? customValue
+          : randomRoll(stat),
         rolls: 0
       });
     }
@@ -372,6 +411,7 @@ function createArtifact(slot, main, selectedStats, lines) {
     level: 0,
     stats: initialStats,
     predictedStat: lines === 3 ? selectedStats[3] : null,
+    predictedValue: lines === 3 ? customValues[3] : null,
     history: []
   };
 
@@ -401,17 +441,30 @@ function customArtifact() {
   const selectedStats = [...document.querySelectorAll(".custom-sub")]
     .map(select => select.value);
 
+  const customValues = [...document.querySelectorAll(".custom-value")]
+    .map(input => {
+      if (input.value.trim() === "") return null;
+
+      const value = Number(input.value);
+
+      if (!Number.isFinite(value) || value < 0) {
+        return NaN;
+      }
+
+      return value;
+    });
+
   if (new Set(selectedStats).size !== 4) {
     alert("Please choose four different substats.");
     return;
   }
 
-  if (selectedStats.includes(main)) {
-    alert("The main stat cannot also be a substat.");
+  if (customValues.some(value => Number.isNaN(value))) {
+    alert("Please enter valid non-negative custom values.");
     return;
   }
 
-  createArtifact(slot, main, selectedStats, lines);
+  createArtifact(slot, main, selectedStats, lines, customValues);
 }
 
 function upgradeOnce() {
@@ -421,7 +474,10 @@ function upgradeOnce() {
 
   if (artifact.predictedStat) {
     const stat = artifact.predictedStat;
-    const value = randomRoll(stat);
+
+    const value = artifact.predictedValue !== null
+      ? artifact.predictedValue
+      : randomRoll(stat);
 
     artifact.stats.push({
       name: stat,
@@ -434,6 +490,7 @@ function upgradeOnce() {
     );
 
     artifact.predictedStat = null;
+    artifact.predictedValue = null;
 
   } else {
     const selected = randomItem(artifact.stats);
