@@ -134,6 +134,30 @@ label {
   margin-right: 5px;
 }
 
+.before-after {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.old-value {
+  color: #858b9b;
+  font-size: 12px;
+  font-weight: normal;
+}
+
+.value-arrow {
+  color: #858b9b;
+  font-size: 12px;
+}
+
+.new-value {
+  color: #f4f4f5;
+  font-weight: bold;
+}
+
 .predicted {
   color: #a9b5ff;
   font-style: italic;
@@ -409,7 +433,8 @@ function createArtifact(slot, main, selectedStats, lines, customValues = []) {
         value: customValue !== null && customValue !== undefined
           ? customValue
           : randomRoll(stat),
-        rolls: 0
+        rolls: 0,
+        beforeValue: null
       });
     }
   });
@@ -498,7 +523,8 @@ function upgradeOnce() {
     artifact.stats.push({
       name: stat,
       value: value,
-      rolls: 0
+      rolls: 0,
+      beforeValue: null
     });
 
     artifact.history.push(
@@ -511,6 +537,12 @@ function upgradeOnce() {
   } else {
     const selected = randomItem(artifact.stats);
     const roll = randomRoll(selected.name);
+
+    // Save the original value before its first upgrade.
+    // It stays unchanged for all future upgrades.
+    if (selected.rolls === 0) {
+      selected.beforeValue = selected.value;
+    }
 
     selected.value += roll;
     selected.rolls += 1;
@@ -555,6 +587,24 @@ function renderArtifact() {
   `;
 
   artifact.stats.forEach(stat => {
+    let valueDisplay = "";
+
+    if (stat.rolls > 0 && stat.beforeValue !== null) {
+      valueDisplay = `
+        <span class="before-after">
+          <span class="old-value">
+            ${formatValue(stat.name, stat.beforeValue)}
+          </span>
+          <span class="value-arrow">→</span>
+          <span class="new-value">
+            ${formatValue(stat.name, stat.value)}
+          </span>
+        </span>
+      `;
+    } else {
+      valueDisplay = formatValue(stat.name, stat.value);
+    }
+
     html += `
       <div class="substat">
         <span class="substat-name">
@@ -564,7 +614,7 @@ function renderArtifact() {
           ${stat.name}
         </span>
         <span class="substat-value">
-          ${formatValue(stat.name, stat.value)}
+          ${valueDisplay}
         </span>
       </div>
     `;
