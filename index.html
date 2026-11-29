@@ -160,6 +160,15 @@ label {
   background: #74819d;
 }
 
+.button-undo {
+  background: #a45d5d;
+  color: white;
+}
+
+.button-undo:hover {
+  background: #c47777;
+}
+
 .custom-value-group {
   background: #303546;
   padding: 10px;
@@ -171,11 +180,6 @@ label {
   margin-top: 0;
   color: #e9c77b;
 }
-
-.custom-value-group input {
-  margin-top: 6px;
-}
-
 </style>
 </head>
 
@@ -262,6 +266,10 @@ label {
     Upgrade to +20
   </button>
 
+  <button id="undoButton" class="button-undo" onclick="undoUpgrade()" disabled>
+    Undo Last Upgrade
+  </button>
+
   <button class="button-secondary" onclick="resetArtifact()">
     Reset Artifact
   </button>
@@ -322,6 +330,7 @@ const mainStats = {
 
 let artifact = null;
 let history = [];
+let undoStack = [];
 
 function randomItem(array) {
   return array[Math.floor(Math.random() * array.length)];
@@ -416,6 +425,7 @@ function createArtifact(slot, main, selectedStats, lines, customValues = []) {
   };
 
   history = [];
+  undoStack = [];
   renderArtifact();
 }
 
@@ -467,8 +477,14 @@ function customArtifact() {
   createArtifact(slot, main, selectedStats, lines, customValues);
 }
 
+function saveUndoState() {
+  undoStack.push(JSON.parse(JSON.stringify(artifact)));
+}
+
 function upgradeOnce() {
   if (!artifact || artifact.level >= 20) return;
+
+  saveUndoState();
 
   const nextLevel = artifact.level + 4;
 
@@ -518,6 +534,15 @@ function upgradeTo20() {
   }
 }
 
+function undoUpgrade() {
+  if (!artifact || undoStack.length === 0) return;
+
+  artifact = undoStack.pop();
+  history = [...artifact.history];
+
+  renderArtifact();
+}
+
 function renderArtifact() {
   const display = document.getElementById("artifactDisplay");
 
@@ -562,6 +587,9 @@ function renderArtifact() {
   document.getElementById("upgradeMaxButton").disabled =
     artifact.level >= 20;
 
+  document.getElementById("undoButton").disabled =
+    undoStack.length === 0;
+
   document.getElementById("upgradeButton").textContent =
     artifact.level >= 20
       ? "Maximum Level Reached"
@@ -587,12 +615,14 @@ function renderHistory() {
 function resetArtifact() {
   artifact = null;
   history = [];
+  undoStack = [];
 
   document.getElementById("artifactDisplay").innerHTML =
     '<p class="note" style="text-align:center">Generate or create an artifact to begin.</p>';
 
   document.getElementById("upgradeButton").disabled = true;
   document.getElementById("upgradeMaxButton").disabled = true;
+  document.getElementById("undoButton").disabled = true;
 
   document.getElementById("upgradeButton").textContent = "Upgrade +4";
 
