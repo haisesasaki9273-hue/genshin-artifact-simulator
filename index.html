@@ -1,0 +1,699 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artifact RNG Simulator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #10131c;
+  color: #f2f2f5;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  text-align: center;
+  padding: 28px 15px;
+  background: #191e2b;
+  border-bottom: 1px solid #343b4d;
+}
+
+header h1 {
+  color: #e6bd75;
+  margin: 0 0 8px;
+}
+
+header p {
+  color: #aeb5c5;
+  margin: 0;
+}
+
+.container {
+  max-width: 850px;
+  margin: auto;
+  padding: 20px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+button, select, input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.tab {
+  flex: 1;
+  background: #282f40;
+  color: white;
+}
+
+.tab.active {
+  background: #b88a46;
+  color: #151515;
+}
+
+.panel, .artifact {
+  background: #1b2130;
+  border: 1px solid #343c50;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+h2 {
+  color: #e6bd75;
+  margin-top: 0;
+}
+
+h3 {
+  color: #e6bd75;
+}
+
+label {
+  display: block;
+  color: #c5cada;
+  margin: 13px 0 7px;
+  font-size: 14px;
+}
+
+select, input {
+  width: 100%;
+  background: #101521;
+  color: white;
+  border: 1px solid #424b61;
+  border-radius: 7px;
+  padding: 11px;
+}
+
+.primary {
+  width: 100%;
+  background: #c69a58;
+  color: #171717;
+  margin-top: 15px;
+}
+
+.secondary {
+  background: #343d51;
+  color: white;
+}
+
+.danger {
+  background: #713e48;
+  color: white;
+}
+
+.hidden {
+  display: none;
+}
+
+.artifact {
+  border-color: #b88a46;
+  background: linear-gradient(145deg, #292a35, #171c29);
+}
+
+.artifact-title {
+  text-align: center;
+  font-size: 22px;
+  color: #f0cc8d;
+}
+
+.level {
+  text-align: center;
+  color: #e6bd75;
+  font-size: 27px;
+  font-weight: bold;
+  margin: 10px;
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 5px;
+  border-bottom: 1px solid #343c50;
+}
+
+.stat:last-child {
+  border-bottom: none;
+}
+
+.stat-name {
+  color: #cbd1df;
+}
+
+.stat-value {
+  font-weight: bold;
+}
+
+.crit {
+  color: #83d6a1;
+}
+
+.history-item {
+  background: #111725;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+
+.history-item h4 {
+  color: #e6bd75;
+  margin: 0 0 8px;
+}
+
+.small {
+  color: #969fb3;
+  font-size: 13px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media(max-width: 550px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>✦ ARTIFACT RNG ✦</h1>
+  <p>Genshin Impact Artifact Enhancement Simulator</p>
+</header>
+
+<div class="container">
+
+  <div class="tabs">
+    <button class="tab active" id="randomTab"
+      onclick="switchMode('random')">
+      Random Artifact
+    </button>
+
+    <button class="tab" id="customTab"
+      onclick="switchMode('custom')">
+      Custom Artifact
+    </button>
+  </div>
+
+  <!-- RANDOM MODE -->
+
+  <section id="randomMode" class="panel">
+    <h2>Random Artifact Generator</h2>
+    <p class="small">
+      Generate a random five-star artifact with randomized
+      main stats, substats and initial roll values.
+    </p>
+
+    <button class="primary" onclick="generateRandom()">
+      ✦ Generate Random Artifact
+    </button>
+  </section>
+
+  <!-- CUSTOM MODE -->
+
+  <section id="customMode" class="panel hidden">
+    <h2>Custom Artifact Generator</h2>
+
+    <label>Artifact Slot</label>
+    <select id="customSlot">
+      <option>Flower of Life</option>
+      <option>Plume of Death</option>
+      <option>Sands of Eon</option>
+      <option>Goblet of Eonothem</option>
+      <option>Circlet of Logos</option>
+    </select>
+
+    <label>Main Stat</label>
+    <select id="customMain"></select>
+
+    <label>Initial Substat Count</label>
+    <select id="customLines">
+      <option value="3">3-Liner</option>
+      <option value="4">4-Liner</option>
+    </select>
+
+    <h3>Choose your Substats</h3>
+    <p class="small">
+      Select three or four different substats.
+      The initial values will be randomly generated.
+    </p>
+
+    <div id="substatInputs"></div>
+
+    <button class="primary" onclick="generateCustom()">
+      ✦ Create Custom Artifact
+    </button>
+  </section>
+
+  <!-- ARTIFACT DISPLAY -->
+
+  <section id="result" class="hidden">
+
+    <div class="artifact">
+      <div class="artifact-title" id="artifactSlot">
+        Flower of Life
+      </div>
+
+      <div class="level" id="artifactLevel">+0</div>
+
+      <div class="stat">
+        <span class="stat-name">Main Stat</span>
+        <strong class="stat-value" id="mainStat"></strong>
+      </div>
+
+      <h3>Substats</h3>
+
+      <div id="substats"></div>
+
+      <p class="small" id="artifactInfo"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Enhancement</h2>
+
+      <p class="small">
+        Every four levels, a random enhancement roll occurs.
+      </p>
+
+      <button class="primary" id="enhanceButton"
+        onclick="enhanceArtifact()">
+        ⬆ Enhance Artifact (+4)
+      </button>
+
+      <button class="secondary"
+        style="width:100%;margin-top:10px"
+        onclick="generateRandom()">
+        Generate Another Random Artifact
+      </button>
+    </div>
+
+    <div class="panel">
+      <h2>Enhancement History</h2>
+      <div id="history">
+        <p class="small">No enhancements yet.</p>
+      </div>
+    </div>
+
+  </section>
+
+</div>
+
+<script>
+
+// SUBSTAT ROLL VALUES
+
+const stats = {
+  "HP": [209,239,269,299],
+  "ATK": [14,16,18,19],
+  "DEF": [16,19,21,23],
+  "HP%": [4.1,4.7,5.3,5.8],
+  "ATK%": [4.1,4.7,5.3,5.8],
+  "DEF%": [5.1,5.8,6.6,7.3],
+  "Elemental Mastery": [16,19,21,23],
+  "Energy Recharge": [4.5,5.2,5.8,6.5],
+  "CRIT Rate": [2.7,3.1,3.5,3.9],
+  "CRIT DMG": [5.4,6.2,7.0,7.8]
+};
+
+const percentStats = [
+  "HP%", "ATK%", "DEF%",
+  "Energy Recharge", "CRIT Rate", "CRIT DMG"
+];
+
+const elementalStats = [
+  "Pyro DMG Bonus",
+  "Hydro DMG Bonus",
+  "Electro DMG Bonus",
+  "Cryo DMG Bonus",
+  "Anemo DMG Bonus",
+  "Geo DMG Bonus",
+  "Dendro DMG Bonus",
+  "Physical DMG Bonus"
+];
+
+const slots = {
+  "Flower of Life": ["HP"],
+  "Plume of Death": ["ATK"],
+  "Sands of Eon": [
+    "HP%", "ATK%", "DEF%",
+    "Energy Recharge", "Elemental Mastery"
+  ],
+  "Goblet of Eonothem": [
+    "HP%", "ATK%", "DEF%",
+    "Elemental Mastery", ...elementalStats
+  ],
+  "Circlet of Logos": [
+    "HP%", "ATK%", "DEF%",
+    "Elemental Mastery", "CRIT Rate",
+    "CRIT DMG", "Healing Bonus"
+  ]
+};
+
+let artifact = null;
+let currentMode = "random";
+
+// RANDOM HELPERS
+
+function randomItem(array) {
+  return array[Math.floor(Math.random() * array.length)];
+}
+
+function getRandomValue(stat) {
+  return randomItem(stats[stat]);
+}
+
+function getRandomSubstats(main, count) {
+  let available = Object.keys(stats)
+    .filter(s => s !== main);
+
+  return shuffle(available)
+    .slice(0, count)
+    .map(s => ({
+      name: s,
+      value: getRandomValue(s),
+      upgrades: 0
+    }));
+}
+
+function shuffle(array) {
+  return [...array].sort(() => Math.random() - 0.5);
+}
+
+// DISPLAY FORMAT
+
+function formatValue(stat, value) {
+  if (percentStats.includes(stat) ||
+      elementalStats.includes(stat) ||
+      stat === "Healing Bonus") {
+    return value.toFixed(1) + "%";
+  }
+
+  return Math.round(value).toString();
+}
+
+// MODE SWITCHING
+
+function switchMode(mode) {
+  currentMode = mode;
+
+  document.getElementById("randomMode")
+    .classList.toggle("hidden", mode !== "random");
+
+  document.getElementById("customMode")
+    .classList.toggle("hidden", mode !== "custom");
+
+  document.getElementById("randomTab")
+    .classList.toggle("active", mode === "random");
+
+  document.getElementById("customTab")
+    .classList.toggle("active", mode === "custom");
+
+  document.getElementById("result")
+    .classList.add("hidden");
+}
+
+// RANDOM ARTIFACT
+
+function generateRandom() {
+  const slot = randomItem(Object.keys(slots));
+  const main = randomItem(slots[slot]);
+
+  const count = Math.random() < 0.5 ? 3 : 4;
+
+  artifact = {
+    slot,
+    main,
+    level: 0,
+    initialLines: count,
+    substats: getRandomSubstats(main, count),
+    history: []
+  };
+
+  renderArtifact();
+}
+
+// CUSTOM ARTIFACT FORM
+
+function updateCustomMain() {
+  const slot = document.getElementById("customSlot").value;
+  const mainSelect = document.getElementById("customMain");
+
+  mainSelect.innerHTML = "";
+
+  slots[slot].forEach(stat => {
+    mainSelect.add(new Option(stat, stat));
+  });
+}
+
+function updateCustomInputs() {
+  const count = Number(
+    document.getElementById("customLines").value
+  );
+
+  const container = document.getElementById("substatInputs");
+  container.innerHTML = "";
+
+  for (let i = 0; i < count; i++) {
+    const label = document.createElement("label");
+    label.textContent = "Substat " + (i + 1);
+
+    const select = document.createElement("select");
+    select.className = "customSubstat";
+
+    Object.keys(stats).forEach(stat => {
+      select.add(new Option(stat, stat));
+    });
+
+    container.appendChild(label);
+    container.appendChild(select);
+  }
+}
+
+function generateCustom() {
+  const slot = document.getElementById("customSlot").value;
+  const main = document.getElementById("customMain").value;
+  const count = Number(
+    document.getElementById("customLines").value
+  );
+
+  const selected = [
+    ...document.querySelectorAll(".customSubstat")
+  ].map(el => el.value);
+
+  if (new Set(selected).size !== count) {
+    alert("Please choose different substats.");
+    return;
+  }
+
+  if (selected.includes(main)) {
+    alert("Main stat cannot also be a substat.");
+    return;
+  }
+
+  artifact = {
+    slot,
+    main,
+    level: 0,
+    initialLines: count,
+    substats: selected.map(stat => ({
+      name: stat,
+      value: getRandomValue(stat),
+      upgrades: 0
+    })),
+    history: []
+  };
+
+  renderArtifact();
+}
+
+// ENHANCEMENT SYSTEM
+
+function enhanceArtifact() {
+  if (!artifact || artifact.level >= 20) return;
+
+  artifact.level += 4;
+
+  let message = "";
+
+  // 3-LINER: ADD FOURTH SUBSTAT AT +4
+
+  if (artifact.substats.length === 3) {
+    const available = Object.keys(stats)
+      .filter(s =>
+        s !== artifact.main &&
+        !artifact.substats.some(sub => sub.name === s)
+      );
+
+    const newStat = randomItem(available);
+
+    artifact.substats.push({
+      name: newStat,
+      value: getRandomValue(newStat),
+      upgrades: 0
+    });
+
+    message = "Unlocked fourth substat: " + newStat;
+  }
+
+  // 4-LINER OR AFTER FOURTH SUBSTAT IS ADDED:
+  // UPGRADE ONE RANDOM SUBSTAT
+
+  else {
+    const chosen = randomItem(artifact.substats);
+    const roll = getRandomValue(chosen.name);
+
+    chosen.value = Number(
+      (chosen.value + roll).toFixed(1)
+    );
+
+    chosen.upgrades++;
+
+    message = chosen.name + " +" +
+      formatValue(chosen.name, roll);
+  }
+
+  artifact.history.unshift({
+    level: artifact.level,
+    message,
+    substats: artifact.substats.map(s => ({...s}))
+  });
+
+  renderArtifact();
+}
+
+// RENDER ARTIFACT
+
+function renderArtifact() {
+  document.getElementById("result")
+    .classList.remove("hidden");
+
+  document.getElementById("artifactSlot")
+    .textContent = artifact.slot;
+
+  document.getElementById("artifactLevel")
+    .textContent = "+" + artifact.level;
+
+  document.getElementById("mainStat")
+    .textContent = artifact.main;
+
+  document.getElementById("artifactInfo")
+    .textContent =
+      "Initial " + artifact.initialLines +
+      "-liner | Enhancement rolls: " +
+      artifact.history.length + "/5";
+
+  const container = document.getElementById("substats");
+  container.innerHTML = "";
+
+  artifact.substats.forEach(sub => {
+    const row = document.createElement("div");
+    row.className = "stat";
+
+    const name = document.createElement("span");
+    name.className = "stat-name";
+    name.textContent = sub.name;
+
+    if (sub.name === "CRIT Rate" ||
+        sub.name === "CRIT DMG") {
+      name.classList.add("crit");
+    }
+
+    const value = document.createElement("strong");
+    value.className = "stat-value";
+    value.textContent = formatValue(sub.name, sub.value) +
+      (sub.upgrades ? " (+" + sub.upgrades + ")" : "");
+
+    row.append(name, value);
+    container.appendChild(row);
+  });
+
+  const history = document.getElementById("history");
+  history.innerHTML = "";
+
+  if (artifact.history.length === 0) {
+    history.innerHTML =
+      '<p class="small">No enhancements yet.</p>';
+  }
+
+  artifact.history.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "history-item";
+
+    const heading = document.createElement("h4");
+    heading.textContent = "+" + item.level;
+
+    const description = document.createElement("p");
+    description.className = "small";
+    description.textContent = item.message;
+
+    card.append(heading, description);
+
+    item.substats.forEach(sub => {
+      const line = document.createElement("div");
+      line.className = "stat";
+
+      const name = document.createElement("span");
+      name.textContent = sub.name;
+
+      const value = document.createElement("strong");
+      value.textContent = formatValue(sub.name, sub.value);
+
+      line.append(name, value);
+      card.appendChild(line);
+    });
+
+    history.appendChild(card);
+  });
+
+  const button = document.getElementById("enhanceButton");
+
+  if (artifact.level >= 20) {
+    button.disabled = true;
+    button.textContent = "Artifact Fully Enhanced!";
+    button.style.opacity = "0.5";
+  } else {
+    button.disabled = false;
+    button.textContent = "⬆ Enhance Artifact (+4)";
+    button.style.opacity = "1";
+  }
+}
+
+// INITIALIZE
+
+document.getElementById("customSlot")
+  .addEventListener("change", updateCustomMain);
+
+document.getElementById("customLines")
+  .addEventListener("change", updateCustomInputs);
+
+updateCustomMain();
+updateCustomInputs();
+
+</script>
+
+</body>
+  </html>
+  
